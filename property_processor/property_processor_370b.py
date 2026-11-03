@@ -2,5 +2,5 @@ from property_processor.property_processor_simple_list import PropertyProcessorS
 
 
 class PropertyProcessor370b(PropertyProcessorSimpleList):
-    """Death place (MARC 370b → P20). Alias for PropertyProcessorSimpleList."""
-    pass
+    """Death place (MARC 370b → P20). Added only when the item has none."""
+    single_value = True

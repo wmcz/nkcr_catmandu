@@ -135,20 +135,11 @@ class BasePropertyProcessor:
             qid_claims_direct_from_wd.append(cdfwd)
         return qid_claims_direct_from_wd
 
-    def get_qid_claims_direct_from_wd_by_precision(self, property) -> dict:
+    def item_has_claim(self, property: str) -> bool:
         """
-        Retrieves claims directly from Wikidata by matching a specific property and categorizes
-        them based on their precision.
+        Tells whether the item already has a statement for the property, in any rank.
 
-        :param property: The property to match with claims in the Wikidata dictionary.
-        :type property: str
-        :return: A dictionary where the keys are precision values and the values are
-                 the corresponding claims that match the specified property.
-        :rtype: dict
+        :param property: The property to look for.
+        :return: True if the item has at least one statement for it.
         """
-        qid_claims_direct_from_wd = {}
-        for cdfwd in self.claim_direct_from_wd:
-            # if type(cdfwd) is pywikibot.ItemPage:
-            if (cdfwd.get('property') == property):
-                qid_claims_direct_from_wd[cdfwd.get('precision')] = cdfwd
-        return qid_claims_direct_from_wd
+        return len(self.item_new_field.claims.get(property)) > 0
