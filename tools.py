@@ -21,8 +21,8 @@ from wikibaseintegrator.datatypes import Item, ExternalID, Time, String
 from wikibaseintegrator.entities import ItemEntity
 from wikibaseintegrator.models import References, Snaks, Claim, Snak, Reference
 from wikibaseintegrator.wbi_enums import WikibaseTimePrecision, WikibaseDatatype, ActionIfExists
-from wikibaseintegrator.wbi_exceptions import MissingEntityException, NonExistentEntityError, MaxRetriesReachedException
-from wikibaseintegrator.wbi_login import _Login
+from wikibaseintegrator.wbi_exceptions import NonExistentEntityError, MaxRetriesReachedException
+from wikibaseintegrator.wbi_login import BaseLogin
 
 import mySparql
 import pywikibot_extension
@@ -553,7 +553,7 @@ def _rate_limit_wait(error) -> Union[int, None]:
 # Failures that say "this will never work", not "try again later". A deleted or
 # merged item is missing on every attempt, so retrying it only burns the whole
 # backoff - up to an hour per record - before failing anyway.
-PERMANENT_ERRORS = (MissingEntityException, NonExistentEntityError)
+PERMANENT_ERRORS = (NonExistentEntityError,)
 
 
 def retry_with_backoff(operation, description: str, max_attempts: int = 15,
@@ -613,11 +613,9 @@ API_MAXLAG = 5
 API_READ_MAXLAG = 0
 
 
-# (connect, read) timeout for every MediaWiki API request. WikibaseIntegrator sends
-# them without one, and a write that met a connection the server had already closed
-# then waited forever: a run hung for 8 days on a socket in CLOSE_WAIT, and launchd
-# started no further run while it was alive. A read can legitimately take a while
-# when a large item is saved, hence the generous read part.
+# (connect, read) timeout for every MediaWiki API request, set as wbi_config['TIMEOUT'] and on
+# the bot's session. Without one a run once hung for 8 days on a socket in CLOSE_WAIT. Saving
+# a large item can take a while, hence the generous read part.
 API_TIMEOUT = (15, 300)
 
 
@@ -647,8 +645,10 @@ def apply_api_timeout(session: requests.Session) -> requests.Session:
     return session
 
 
-# A write waits this long on maxlag (3 retries, 10 s apart) before write_item decides what to do.
-MAXLAG_WRITE_RETRIES = 3
+# A write waits about 30 s on maxlag (4 tries, 10 s apart) before write_item decides what to do.
+MAXLAG_WRITE_RETRIES = 4
+# WikibaseIntegrator gives up after 20 tries by default; a database lag is waited out much longer.
+MAXLAG_WAIT_RETRIES = 1000
 # Writes made without maxlag while the query service lags are at least this many seconds apart.
 FORCED_WRITE_INTERVAL = 30
 _last_forced_write = float('-inf')
@@ -695,7 +695,7 @@ def write_item(item, **kwargs):
         return item.write(maxlag=API_MAXLAG, max_retries=MAXLAG_WRITE_RETRIES, retry_after=10, **kwargs)
     except MaxRetriesReachedException:
         if last_maxlag_error is None or last_maxlag_error.get('type') != 'wikibase-queryservice':
-            return item.write(maxlag=API_MAXLAG, retry_after=10, **kwargs)
+            return item.write(maxlag=API_MAXLAG, max_retries=MAXLAG_WAIT_RETRIES, retry_after=10, **kwargs)
     wait = FORCED_WRITE_INTERVAL - (time.monotonic() - _last_forced_write)
     if wait > 0:
         sleep(wait)
@@ -1114,7 +1114,7 @@ def get_oauth2_access_token(filename):
     return lines[-1]
 
 
-def oauth2_login(access_token: str) -> _Login:
+def oauth2_login(access_token: str) -> BaseLogin:
     """
     Log in with the owner-only access token sent as a Bearer header.
 
@@ -1127,7 +1127,7 @@ def oauth2_login(access_token: str) -> _Login:
     session = apply_api_timeout(requests.Session())
     session.headers['Authorization'] = 'Bearer ' + access_token
     session.hooks['response'].append(log_maxlag)
-    return _Login(session=session)
+    return BaseLogin(session=session)
 
 
 def first_name(name):

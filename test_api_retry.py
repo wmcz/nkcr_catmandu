@@ -5,7 +5,7 @@ fall through to raise_for_status(), so the waiting has to happen on our side.
 """
 import pytest
 import requests
-from wikibaseintegrator.wbi_exceptions import MissingEntityException, NonExistentEntityError, MaxRetriesReachedException
+from wikibaseintegrator.wbi_exceptions import NonExistentEntityError, MaxRetriesReachedException
 
 import tools
 
@@ -86,9 +86,9 @@ def test_missing_entity_is_not_retried(monkeypatch):
 
     def entity_is_gone():
         attempts['n'] += 1
-        raise MissingEntityException('The MW API returned that the entity was missing.')
+        raise NonExistentEntityError('The MW API returned that the entity was missing.')
 
-    with pytest.raises(MissingEntityException):
+    with pytest.raises(NonExistentEntityError):
         tools.retry_with_backoff(entity_is_gone, 'test')
 
     assert attempts['n'] == 1, 'a missing entity must fail on the first attempt'
@@ -206,8 +206,8 @@ def test_other_responses_log_nothing(caplog):
 
 
 def test_oauth2_login_session_logs_maxlag(monkeypatch):
-    # the real _Login checks the token against the API
-    monkeypatch.setattr(tools, '_Login', lambda session: session)
+    # the real BaseLogin checks the token against the API
+    monkeypatch.setattr(tools, 'BaseLogin', lambda session: session)
     session = tools.oauth2_login('token')
     assert tools.log_maxlag in session.hooks['response']
 
@@ -228,7 +228,7 @@ class FakeItem:
                 tools.log_maxlag(api_response(
                     b'{"error":{"code":"maxlag","lag":1341.5,"host":"wdqs1018","type":"%s"}}'
                     % self.lag_type.encode()))
-            raise MaxRetriesReachedException('The number of retries (3) have been reached.')
+            raise MaxRetriesReachedException('The number of retries (4) have been reached.')
         return self
 
 
@@ -267,7 +267,7 @@ def test_database_lag_keeps_waiting_with_maxlag(no_sleep):
     item = FakeItem('db')
     tools.write_item(item, summary='s')
     assert item.calls[1]['maxlag'] == tools.API_MAXLAG
-    assert 'max_retries' not in item.calls[1], 'falls back to the full WikibaseIntegrator retries'
+    assert item.calls[1]['max_retries'] == tools.MAXLAG_WAIT_RETRIES
 
 
 def test_rate_limit_keeps_waiting_with_maxlag(no_sleep):

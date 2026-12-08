@@ -5,7 +5,7 @@ import timeit
 from logging.handlers import TimedRotatingFileHandler, RotatingFileHandler
 
 from wikibaseintegrator.wbi_enums import WikibaseRank
-from wikibaseintegrator.wbi_exceptions import MissingEntityException, MWApiError, ModificationFailed, SaveFailed, \
+from wikibaseintegrator.wbi_exceptions import MWApiError, ModificationFailed, SaveFailed, \
     NonExistentEntityError, MaxRetriesReachedException
 from wikibaseintegrator.wbi_login import LoginError
 
@@ -54,10 +54,7 @@ oauth2_access_token = get_oauth2_access_token('oauth2_credentials')
 
 wbi_config['USER_AGENT'] = 'Frettiebot/1.0 (https://www.wikidata.org/wiki/User:Frettiebot)'
 wbi_config['SPARQL_ENDPOINT_URL'] = 'https://query-main.wikidata.org/sparql'
-# default_session carries anonymous API calls, helpers_session the SPARQL queries
-# of wbi_helpers.execute_sparql_query (the occupation subclass check)
-apply_api_timeout(wbi_helpers.default_session)
-apply_api_timeout(wbi_helpers.helpers_session)
+wbi_config['TIMEOUT'] = API_TIMEOUT
 login_instance = oauth2_login(oauth2_access_token)
 wbi = WikibaseIntegrator(login=login_instance, is_bot=True)
 
@@ -285,8 +282,6 @@ if __name__ == '__main__':
                             is_bot=True,
                             tags=['Czech-Authorities-Sync'])
         except BadItemException as e:
-            log.error(str(e))
-        except MissingEntityException as e:
             log.error(str(e))
         except (requests.exceptions.ConnectionError, requests.exceptions.Timeout) as e:
             # A read timeout is not a ConnectionError and WikibaseIntegrator does

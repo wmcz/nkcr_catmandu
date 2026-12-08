@@ -38,7 +38,7 @@ Note: `test_property_processor.py` makes live Wikidata API calls (tests against 
 
 ## Key Dependencies
 
-WikibaseIntegrator (0.12.13.dev0), Pywikibot, pandas, python-rapidjson. No `requirements.txt` exists — dependencies are installed directly in `.venv/`.
+WikibaseIntegrator (0.15.0), Pywikibot, pandas, python-rapidjson. No `requirements.txt` exists — dependencies are installed directly in `.venv/`.
 
 ## Architecture
 
