@@ -19,7 +19,7 @@ from sources import Loader
 from tools import *
 
 from wikibaseintegrator.wbi_config import config as wbi_config
-from wikibaseintegrator import WikibaseIntegrator, wbi_login, wbi_helpers
+from wikibaseintegrator import WikibaseIntegrator, wbi_login
 
 log = logging.getLogger(__name__)
 
