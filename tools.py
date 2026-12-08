@@ -646,6 +646,25 @@ def apply_api_timeout(session: requests.Session) -> requests.Session:
     return session
 
 
+def log_maxlag(response: requests.Response, *args, **kwargs) -> None:
+    """
+    Log the lag a maxlag rejection reports; WikibaseIntegrator logs only how long it sleeps.
+
+    Used as a requests response hook.
+
+    :param response: API response.
+    :return: None
+    """
+    if not response.content.startswith(b'{"error":{"code":"maxlag"'):
+        return
+    try:
+        error = response.json()['error']
+        log_with_date_time(f"maxlag {float(error['lag']):.1f} s "
+                           f"({error.get('type', '?')}, {error.get('host', '?')})")
+    except (ValueError, KeyError, TypeError):
+        pass
+
+
 def get_item_with_retry(wbi, qid: str, description: str = None):
     """
     Fetch an item, waiting out API rate limits instead of dying on them.
@@ -1067,6 +1086,7 @@ def oauth2_login(access_token: str) -> _Login:
     """
     session = apply_api_timeout(requests.Session())
     session.headers['Authorization'] = 'Bearer ' + access_token
+    session.hooks['response'].append(log_maxlag)
     return _Login(session=session)
 
 

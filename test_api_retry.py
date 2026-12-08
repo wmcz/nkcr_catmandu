@@ -180,3 +180,33 @@ def test_api_timeout_keeps_an_explicit_timeout(monkeypatch):
     assert seen['timeout'] == 7
     session.get('https://example.org/')
     assert seen['timeout'] == tools.API_TIMEOUT
+
+
+def api_response(body: bytes):
+    response = requests.Response()
+    response.status_code = 200
+    response._content = body
+    return response
+
+
+def test_maxlag_response_logs_the_reported_lag(caplog):
+    body = (b'{"error":{"code":"maxlag","info":"Waiting for wdqs1018: 1341.47 seconds lagged.",'
+            b'"host":"wdqs1018","lag":1341.4666666666667,"type":"wikibase-queryservice"}}')
+    with caplog.at_level('INFO'):
+        tools.log_maxlag(api_response(body))
+    assert 'maxlag 1341.5 s (wikibase-queryservice, wdqs1018)' in caplog.text
+
+
+def test_other_responses_log_nothing(caplog):
+    with caplog.at_level('INFO'):
+        tools.log_maxlag(api_response(b'{"entities":{"Q1":{}}}'))
+        tools.log_maxlag(api_response(b'{"error":{"code":"badtoken","info":"Invalid CSRF token."}}'))
+        tools.log_maxlag(api_response(b'<html>502 Bad Gateway</html>'))
+    assert caplog.text == ''
+
+
+def test_oauth2_login_session_logs_maxlag(monkeypatch):
+    # the real _Login checks the token against the API
+    monkeypatch.setattr(tools, '_Login', lambda session: session)
+    session = tools.oauth2_login('token')
+    assert tools.log_maxlag in session.hooks['response']

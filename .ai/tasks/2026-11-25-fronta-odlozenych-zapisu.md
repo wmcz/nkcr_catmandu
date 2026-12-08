@@ -13,3 +13,8 @@ Běh 23.–24. 11. 2026 na Mac mini trval 28 h 25 min, takže launchd zahodil sl
 ## Neověřeno
 - Skutečný běh s odloženým zápisem. V debug režimu se nezapisuje, takže `MaxRetriesReachedException` nenastane. Ověří se v logu (`Deferring … to the end of the run`, `Retrying N deferred writes`).
 - Na Mac mini zatím není nasazeno (nutný commit + `git pull`).
+
+## 2026-12-08: logování lagu, maxlag zůstává
+- Běh od 6. 12. stojí na maxlagu: lag query service `wdqs1018` 1341 s po vydělení 60 (~22 h), db lag ~0,5 s. Dlouhé blokády i 13.–14. 11., 15.–23. 11., 23.–24. 11.
+- `tools.log_maxlag` (response hook na session z `oauth2_login`) loguje skutečnou hodnotu lagu, typ a host. WBI loguje jen délku spánku.
+- Jirka zvažoval zápis bez maxlagu, rozhodl se nechat `maxlag=5` (riziko blokace bota, pravidla Wikidat).
