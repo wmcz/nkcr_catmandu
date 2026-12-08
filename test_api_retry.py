@@ -5,7 +5,7 @@ fall through to raise_for_status(), so the waiting has to happen on our side.
 """
 import pytest
 import requests
-from wikibaseintegrator.wbi_exceptions import MissingEntityException, NonExistentEntityError
+from wikibaseintegrator.wbi_exceptions import MissingEntityException, NonExistentEntityError, MaxRetriesReachedException
 
 import tools
 
@@ -210,3 +210,67 @@ def test_oauth2_login_session_logs_maxlag(monkeypatch):
     monkeypatch.setattr(tools, '_Login', lambda session: session)
     session = tools.oauth2_login('token')
     assert tools.log_maxlag in session.hooks['response']
+
+
+class FakeItem:
+    """Item whose first writes run out of maxlag retries."""
+
+    def __init__(self, lag_type, failures=1):
+        self.id = "Q1"
+        self.lag_type = lag_type
+        self.failures = failures
+        self.calls = []
+
+    def write(self, **kwargs):
+        self.calls.append(kwargs)
+        if len(self.calls) <= self.failures:
+            if self.lag_type is not None:
+                tools.log_maxlag(api_response(
+                    b'{"error":{"code":"maxlag","lag":1341.5,"host":"wdqs1018","type":"%s"}}'
+                    % self.lag_type.encode()))
+            raise MaxRetriesReachedException('The number of retries (3) have been reached.')
+        return self
+
+
+@pytest.fixture
+def no_sleep(monkeypatch):
+    slept = []
+    monkeypatch.setattr(tools, 'sleep', slept.append)
+    monkeypatch.setattr(tools, '_last_forced_write', float('-inf'))
+    return slept
+
+
+def test_write_item_passes_through_when_there_is_no_lag(no_sleep):
+    item = FakeItem(None, failures=0)
+    tools.write_item(item, summary='s')
+    assert item.calls == [{'summary': 's', 'maxlag': tools.API_MAXLAG,
+                           'max_retries': tools.MAXLAG_WRITE_RETRIES, 'retry_after': 10}]
+
+
+def test_query_service_lag_writes_without_maxlag(no_sleep):
+    item = FakeItem('wikibase-queryservice')
+    tools.write_item(item, summary='s')
+    assert item.calls[1]['maxlag'] == 0
+    assert 'max_retries' not in item.calls[1]
+
+
+def test_forced_writes_are_spaced_out(no_sleep, monkeypatch):
+    now = [1000.0]
+    monkeypatch.setattr(tools.time, 'monotonic', lambda: now[0])
+    tools.write_item(FakeItem('wikibase-queryservice'), summary='s')
+    now[0] += 12
+    tools.write_item(FakeItem('wikibase-queryservice'), summary='s')
+    assert no_sleep == [tools.FORCED_WRITE_INTERVAL - 12]
+
+
+def test_database_lag_keeps_waiting_with_maxlag(no_sleep):
+    item = FakeItem('db')
+    tools.write_item(item, summary='s')
+    assert item.calls[1]['maxlag'] == tools.API_MAXLAG
+    assert 'max_retries' not in item.calls[1], 'falls back to the full WikibaseIntegrator retries'
+
+
+def test_rate_limit_keeps_waiting_with_maxlag(no_sleep):
+    item = FakeItem(None)
+    tools.write_item(item, summary='s')
+    assert item.calls[1]['maxlag'] == tools.API_MAXLAG

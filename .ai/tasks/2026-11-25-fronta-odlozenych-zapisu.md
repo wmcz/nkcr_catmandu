@@ -17,4 +17,6 @@ Běh 23.–24. 11. 2026 na Mac mini trval 28 h 25 min, takže launchd zahodil sl
 ## 2026-12-08: logování lagu, maxlag zůstává
 - Běh od 6. 12. stojí na maxlagu: lag query service `wdqs1018` 1341 s po vydělení 60 (~22 h), db lag ~0,5 s. Dlouhé blokády i 13.–14. 11., 15.–23. 11., 23.–24. 11.
 - `tools.log_maxlag` (response hook na session z `oauth2_login`) loguje skutečnou hodnotu lagu, typ a host. WBI loguje jen délku spánku.
-- Jirka zvažoval zápis bez maxlagu, rozhodl se nechat `maxlag=5` (riziko blokace bota, pravidla Wikidat).
+- Jirka nejdřív nechal `maxlag=5`, pak rozhodl: když blokuje jen lag query service, zapisovat bez maxlagu, nejvýš jednou za 30 s. Riziko (pravidla Wikidat, možná blokace bota) zná.
+- `tools.write_item`: zápis s `maxlag=5` a 3 pokusy (~30 s). Když selže a poslední odmítnutí mělo `type=wikibase-queryservice`, zapíše bez maxlagu (`maxlag=0`) a mezi takovými zápisy drží odstup `FORCED_WRITE_INTERVAL` (30 s). Lag databáze nebo rate limit se dál čeká s plnými 1000 pokusy WBI.
+- Ruční ověření formátu odpovědi: POST `wbeditentity` s `maxlag=5` vrací `{"error":{"code":"maxlag",…,"type":"wikibase-queryservice"}}`, hook na to sedí. Zápis bez maxlagu v ostrém běhu zatím neověřen.

@@ -5,6 +5,7 @@ import os
 import re
 import time
 from datetime import datetime
+from time import sleep
 from json import JSONDecodeError
 from typing import Union, Any, TYPE_CHECKING
 
@@ -20,7 +21,7 @@ from wikibaseintegrator.datatypes import Item, ExternalID, Time, String
 from wikibaseintegrator.entities import ItemEntity
 from wikibaseintegrator.models import References, Snaks, Claim, Snak, Reference
 from wikibaseintegrator.wbi_enums import WikibaseTimePrecision, WikibaseDatatype, ActionIfExists
-from wikibaseintegrator.wbi_exceptions import MissingEntityException, NonExistentEntityError
+from wikibaseintegrator.wbi_exceptions import MissingEntityException, NonExistentEntityError, MaxRetriesReachedException
 from wikibaseintegrator.wbi_login import _Login
 
 import mySparql
@@ -646,23 +647,62 @@ def apply_api_timeout(session: requests.Session) -> requests.Session:
     return session
 
 
+# A write waits this long on maxlag (3 retries, 10 s apart) before write_item decides what to do.
+MAXLAG_WRITE_RETRIES = 3
+# Writes made without maxlag while the query service lags are at least this many seconds apart.
+FORCED_WRITE_INTERVAL = 30
+_last_forced_write = float('-inf')
+last_maxlag_error: dict | None = None
+
+
 def log_maxlag(response: requests.Response, *args, **kwargs) -> None:
     """
     Log the lag a maxlag rejection reports; WikibaseIntegrator logs only how long it sleeps.
 
-    Used as a requests response hook.
+    Used as a requests response hook. The error is kept in last_maxlag_error for write_item.
 
     :param response: API response.
     :return: None
     """
+    global last_maxlag_error
     if not response.content.startswith(b'{"error":{"code":"maxlag"'):
         return
     try:
         error = response.json()['error']
+        last_maxlag_error = error
         log_with_date_time(f"maxlag {float(error['lag']):.1f} s "
                            f"({error.get('type', '?')}, {error.get('host', '?')})")
     except (ValueError, KeyError, TypeError):
         pass
+
+
+def write_item(item, **kwargs):
+    """
+    Write an item, and when only the query service lags, write it without maxlag.
+
+    The query service lag counts towards maxlag on Wikidata and has blocked every
+    write for more than a day several times, while the database itself was fine.
+    Such writes go out without maxlag, at most one per FORCED_WRITE_INTERVAL.
+    A database lag or a rate limit is still waited out with maxlag.
+
+    :param item: WikibaseIntegrator entity to write.
+    :param kwargs: Arguments of the entity's write(), e.g. summary, tags, is_bot.
+    :return: The written entity.
+    """
+    global last_maxlag_error, _last_forced_write
+    last_maxlag_error = None
+    try:
+        return item.write(maxlag=API_MAXLAG, max_retries=MAXLAG_WRITE_RETRIES, retry_after=10, **kwargs)
+    except MaxRetriesReachedException:
+        if last_maxlag_error is None or last_maxlag_error.get('type') != 'wikibase-queryservice':
+            return item.write(maxlag=API_MAXLAG, retry_after=10, **kwargs)
+    wait = FORCED_WRITE_INTERVAL - (time.monotonic() - _last_forced_write)
+    if wait > 0:
+        sleep(wait)
+    _last_forced_write = time.monotonic()
+    log_with_date_time(f'Writing {item.id} without maxlag, query service lag '
+                       f'{float(last_maxlag_error.get("lag", 0)):.1f} s')
+    return item.write(maxlag=0, retry_after=10, **kwargs)
 
 
 def get_item_with_retry(wbi, qid: str, description: str = None):
