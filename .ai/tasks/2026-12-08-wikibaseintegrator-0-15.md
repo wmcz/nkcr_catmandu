@@ -20,3 +20,5 @@ Větev `123-wikibaseintegrator-0-15`. Na Mac mini zatím nenasazeno.
 
 ## Nasazení (mezi dvěma běhy)
 `git pull` a `venv/bin/pip install wikibaseintegrator==0.15.0` na Mac mini. Návrat: `pip install wikibaseintegrator==0.12.15` a master před merge.
+
+Nasazeno 8. 12. 2026 v 19:15 po skončení běhu `run-20261208-015135` (exit 0, 17 h 19 min, 412 zápisů bez maxlagu, nic odloženého). Master `d796378`, na Mac mini WBI 0.15.0, 38 offline testů prochází, čtecí smoke test (OAuth 2 přihlášení jako Frettiebot, `item.get` Q555628) prošel. První ostrý zápis s 0.15 udělá launchd běh 9. 12. ve 14:08 – zkontrolovat jeho log.
