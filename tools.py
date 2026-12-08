@@ -60,6 +60,31 @@ NOT_FOUND_REPORT_FILES = {
 }
 
 
+def iterate_rows(chunks, deferred: list):
+    """
+    Yield the CSV rows with a name, then once more the rows whose write was deferred.
+
+    A row is retried only once, at the end of the run, when a maxlag spike is usually over.
+
+    :param chunks: Iterable of DataFrame chunks of the NK ČR CSV.
+    :param deferred: List the caller appends deferred rows to during the main pass.
+    :return: Generator of (row, is_retry) tuples.
+    """
+    for chunk in chunks:
+        chunk.fillna('', inplace=True)
+        chunk = chunk[chunk['100a'] != '']
+        for row in chunk.to_dict('records'):
+            yield row, False
+
+    retry_rows = list(deferred)
+    deferred.clear()
+    if retry_rows:
+        log_with_date_time(f'Retrying {len(retry_rows)} deferred writes: '
+                           + ', '.join(row['_id'] for row in retry_rows))
+    for row in retry_rows:
+        yield row, True
+
+
 def write_not_found_report(context: 'PipelineContext') -> None:
     """
     Write the terms that could not be linked, most frequent first.
