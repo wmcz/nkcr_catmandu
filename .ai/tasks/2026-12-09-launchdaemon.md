@@ -29,4 +29,4 @@ Běh pod daemonem zatím neproběhl. Ověřit první běh: wrapper zapíše log 
 Plánovaný restart dělat přes `sudo fdesetup authrestart` (disk se odemkne sám) a Mac mini restartovat jednou za měsíc nebo dva, ať se porty znovu nevyčerpají.
 
 ## Nasazeno 9. 12. 2026 ve 21:03
-Daemon načtený v `system` (`username = jirisedlacek`), ruční `kickstart` spustil běh `run-20261209-210343.log`: wget i catmandu přes plenv shim bez přihlášení fungují. Předchozí ručně spuštěný běh pod agentem (20:54) ukončil `bootout` ještě v catmandu, zámek nezůstal. Záloha agenta leží jako `~/Library/LaunchAgents/launched.runnkcr_catmandu.plist.bak`. Python část (OAuth, zápisy) ověří až průběh tohoto běhu.
+Daemon načtený v `system` (`username = jirisedlacek`), ruční `kickstart` spustil běh `run-20261209-210343.log`: wget i catmandu přes plenv shim bez přihlášení fungují. Předchozí ručně spuštěný běh pod agentem (20:54) ukončil `bootout` ještě v catmandu, zámek nezůstal. Záloha agenta je v `~/launched.nkcr_catmandu.agent.plist.bak`. Python část (OAuth, zápisy) ověří až průběh tohoto běhu.
