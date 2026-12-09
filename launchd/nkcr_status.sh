@@ -8,8 +8,8 @@ set -uo pipefail
 
 LABEL="launched.nkcr_catmandu"
 LOG_DIR="$HOME/Library/Logs/nkcr_catmandu"
-PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
-DOMAIN="gui/$(id -u)"
+PLIST="/Library/LaunchDaemons/$LABEL.plist"
+DOMAIN="system"
 
 bold=$'\033[1m'; dim=$'\033[2m'; red=$'\033[31m'; grn=$'\033[32m'; off=$'\033[0m'
 [ -t 1 ] || { bold=""; dim=""; red=""; grn=""; off=""; }
@@ -36,7 +36,7 @@ printf '%s\n' "${dim}───────────────────�
 info="$(launchctl print "$DOMAIN/$LABEL" 2>/dev/null)"
 if [ -z "$info" ]; then
     row "Job:" "${red}není načtený v launchd${off}"
-    row "" "launchctl bootstrap $DOMAIN $PLIST"
+    row "" "sudo launchctl bootstrap $DOMAIN $PLIST"
     exit 1
 fi
 
@@ -96,5 +96,5 @@ if [ -n "$pid" ]; then
     fi
 else
     printf '%s\n' "${dim}Logy: $LOG_DIR${off}"
-    printf '%s\n' "${dim}Spustit ručně:  launchctl kickstart $DOMAIN/$LABEL${off}"
+    printf '%s\n' "${dim}Spustit ručně:  sudo launchctl kickstart $DOMAIN/$LABEL${off}"
 fi

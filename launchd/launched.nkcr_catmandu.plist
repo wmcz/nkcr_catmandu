@@ -1,11 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
-    Referenční kopie LaunchAgentu. Nasazení:
+    Referenční kopie LaunchDaemonu. Na rozdíl od LaunchAgentu běží i bez
+    přihlášení, takže po restartu stačí odemknout FileVault (třeba přes ssh).
+    Nasazení:
 
-        cp launchd/launched.nkcr_catmandu.plist ~/Library/LaunchAgents/
-        launchctl bootout   gui/$UID/launched.nkcr_catmandu   # pokud už běží
-        launchctl bootstrap gui/$UID ~/Library/LaunchAgents/launched.nkcr_catmandu.plist
+        sudo cp launchd/launched.nkcr_catmandu.plist /Library/LaunchDaemons/
+        sudo chown root:wheel /Library/LaunchDaemons/launched.nkcr_catmandu.plist
+        sudo chmod 644 /Library/LaunchDaemons/launched.nkcr_catmandu.plist
+        sudo launchctl bootout   system/launched.nkcr_catmandu   # pokud už je načtený
+        sudo launchctl bootstrap system /Library/LaunchDaemons/launched.nkcr_catmandu.plist
 
     Jeden běh trvá 8–16 h, proto je naplánovaný jen jednou denně: launchd
     druhou instanci téhož jobu nespustí a překrytý slot tiše zahodí.
@@ -14,6 +18,12 @@
 <dict>
     <key>Label</key>
     <string>launched.nkcr_catmandu</string>
+
+    <!-- Daemon jinak běží jako root. -->
+    <key>UserName</key>
+    <string>jirisedlacek</string>
+    <key>GroupName</key>
+    <string>staff</string>
 
     <key>RunAtLoad</key>
     <false/>
@@ -33,6 +43,11 @@
         <string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
         <key>LANG</key>
         <string>en_US.UTF-8</string>
+        <!-- launchd daemonu HOME nenastaví; potřebuje ho wrapper (logy), plenv i pywikibot. -->
+        <key>HOME</key>
+        <string>/Users/jirisedlacek</string>
+        <key>USER</key>
+        <string>jirisedlacek</string>
     </dict>
 
     <key>StartCalendarInterval</key>
