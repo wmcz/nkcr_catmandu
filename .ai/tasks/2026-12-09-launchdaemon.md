@@ -30,3 +30,6 @@ Plánovaný restart dělat přes `sudo fdesetup authrestart` (disk se odemkne s�
 
 ## Nasazeno 9. 12. 2026 ve 21:03
 Daemon načtený v `system` (`username = jirisedlacek`), ruční `kickstart` spustil běh `run-20261209-210343.log`: wget i catmandu přes plenv shim bez přihlášení fungují. Předchozí ručně spuštěný běh pod agentem (20:54) ukončil `bootout` ještě v catmandu, zámek nezůstal. Záloha agenta je v `~/launched.nkcr_catmandu.agent.plist.bak`. Python část (OAuth, zápisy) ověří až průběh tohoto běhu.
+
+## Start v 6:08 místo 14:08 (11. 12. 2026)
+Běh 11. 12. jsem po 7 h 30 min ukončil (`kill -TERM` na `main.py`, wrapper zapsal `exit=143`, zámek uklidil), aby nezapsal do Q42308251, kterou jsem mezitím dal do blacklistu. Plán je přesunutý na 6:08 (commit 445c35d). Dump `aut.xml.gz` vychází jednou týdně (naposledy v sobotu 5. 12. ve 21:00), na denní hodině tedy nezáleží. Ráno je navíc menší provoz na WDQS. Změna v repu nestačí: launchd čte kopii v `/Library/LaunchDaemons`, takže je potřeba znovu `sudo cp` + `bootout` + `bootstrap` (viz výše).
