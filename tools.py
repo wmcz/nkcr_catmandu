@@ -866,7 +866,7 @@ def load_nkcr_items(file_name) -> pandas.DataFrame:
     Reads a CSV file containing NKCR item data and returns it as a pandas DataFrame.
 
     This function is used to load large datasets containing bibliographic or authority
-    record information into chunks with specified data types for each column. It uses
+    record information into chunks, every column as str. It uses
     pandas' `read_csv` method for efficient data loading and supports chunks of data
     for processing large files that may not fit entirely into memory.
 
@@ -876,29 +876,7 @@ def load_nkcr_items(file_name) -> pandas.DataFrame:
     :return: A generator yielding pandas DataFrame chunks of the loaded data.
     :rtype: pandas.DataFrame
     """
-    data_csv = pd.read_csv(file_name, dtype={
-        '_id': 'S',
-        '100a': 'S',
-        '100b': 'S',
-        '100d': 'S',
-        '100q': 'S',
-        '046f': 'S',
-        '046g': 'S',
-        '370a': 'S',
-        '370b': 'S',
-        '370f': 'S',
-        '372a': 'S',
-        '374a': 'S',
-        '375a': 'S',
-        '377a': 'S',
-        '400ia': 'S',
-        '500ia7': 'S',
-        '678a': 'S',
-        '0247a-isni': 'S',
-        '0247a-wikidata': 'S',
-        '0247a': 'S',
-        '0247a-orcid': 'S'
-    }, chunksize=10000)
+    data_csv = pd.read_csv(file_name, dtype=str, chunksize=10000)
     return data_csv
 
 def get_claim_from_item_by_property_wbi(datas: ItemEntity, property_of_item: Any) -> list:
