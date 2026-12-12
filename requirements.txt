@@ -16,7 +16,7 @@ pytest==9.2.0
 python-dateutil==4.0.0
 python-rapidjson==1.26
 pytz==2026.6
-pywikibot==10.7.0
+pywikibot==11.10.0
 requests==2.34.2
 requests-oauthlib==2.0.0
 simplejson==4.3.0

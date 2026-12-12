@@ -3,7 +3,6 @@ from typing import Optional
 from urllib.parse import quote
 
 import rapidjson
-from pywikibot.backports import Dict
 from pywikibot.comms import http
 from pywikibot.data.sparql import SparqlQuery, DEFAULT_HEADERS
 from requests.exceptions import Timeout
@@ -26,7 +25,7 @@ class MySparqlQuery(SparqlQuery):
     :ivar last_response: Stores the last HTTP response received after executing a query.
     :type last_response: http.Response
     """
-    def query(self, query: str, headers: Optional[Dict[str, str]] = None):
+    def query(self, query: str, headers: Optional[dict[str, str]] = None):
         """
         Run SPARQL query and return parsed JSON result.
 
