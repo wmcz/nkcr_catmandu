@@ -36,3 +36,10 @@ venv/bin/python -m pip install -r requirements.txt
 venv/bin/python -m pip check
 ```
 Návrat: `git checkout 3753fce -- requirements.txt && venv/bin/python -m pip install -r requirements.txt` (a vrátit kód o commity caa0f57 a 86b8a36, pokud by se vracel i pandas nebo pywikibot – nový kód ale běží i na starých verzích).
+
+## První ostrý běh (13. 12. 2026)
+- `exit=0`, trvalo 13 h 6 min (12. 12.: 10 h 58 min). Prodloužení jde na SPARQL: 62 opakovaných dávek kvůli 502/429 z query služby (12. 12.: 20), dávka 1175/1289 o 1,5 h později.
+- Uloženo 256 položek (12. 12.: 227), první zápis ve 12:13; všechny se summary „Update NK ČR – …“ a tagem `Czech-Authorities-Sync`. Nový dump (1289 dávek místo 1288).
+- 0 tracebacků, 0 FutureWarning, 70 `ERROR:main` (stejně jako 12. 12.).
+- Nové jen `_ConfigurationDeprecationWarning` z pywikibot 11: `absolute_import` a `division` v `user-config.py` na Mac mini – neškodné, lze smazat.
+- Běhy 14. 12. (8 h 57 min) a 15. 12. (9 h 21 min) taky `exit=0`, 0 tracebacků, 69 `ERROR:main`.
